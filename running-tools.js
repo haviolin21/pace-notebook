@@ -61,6 +61,8 @@ function checkpoints(distance,seconds) {
   return points;
 }
 function mountSplits() {
+  const target=savedRaceGoal();
+  if(target?.clock){splitState.distance=String(raceGoals[target.name].distance);splitState.goal=target.clock;}
   tool('목표 기록별 통과표','<label>목표 거리<select id="distance"><option value="5">5km</option><option value="10">10km</option><option value="21.0975">하프</option><option value="42.195">풀코스</option></select></label><label>목표 기록 (분:초 또는 시:분:초)<input id="goal" inputmode="numeric" enterkeyhint="done" maxlength="12" placeholder="예: 4859" aria-describedby="goal-feedback"></label><small class="time-feedback" id="goal-feedback" role="status"></small><small>목표 기록을 기준으로 일정하게 달릴 때의 누적 시간입니다.</small><details><summary>1km별 통과 시간 보기</summary><div id="splits" class="split-list"></div></details>');
   const dist=$('#distance'), goal=$('#goal');
   dist.value=splitState.distance;goal.value=splitState.goal;

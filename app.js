@@ -212,6 +212,7 @@ const groups = [
       $('#screen').insertAdjacentHTML('beforeend','<div id="planner"></div>');
       mountPlanner();
     }],
+    ['goal','대회 목표',mountGoalPage],
     ['training','훈련 페이스',training],
     ['stretch','스트레칭 팁',stretchingGuide],
     ['nutrition','식단 추천',nutritionGuide]
@@ -226,12 +227,13 @@ const nav = $('.tabs'), subnav = $('.subnav');
 const primaryLinks = groups.map(group => {
   const link = document.createElement('a');
   link.href = '#' + group.pages[0][0];
-  link.textContent = group.label;
+  link.innerHTML=icon(group.pages[0][0])+'<span>'+group.label+'</span>';
   nav.append(link);
   return link;
 });
 function display(){
   const route = location.hash.slice(1);
+  document.body.dataset.route=route||'today';
   const profileLink = $('.profile-link');
   if(route==='profile'){
     profileLink.setAttribute('aria-current','page');
@@ -252,14 +254,18 @@ function display(){
   const secondaryLinks = group.pages.map(([id, label]) => {
     const link = document.createElement('a');
     link.href = '#' + id;
-    link.textContent = label;
+    const short={plan:'계획',goal:'대회 목표',training:'페이스',stretch:'스트레칭',nutrition:'식단',pace:'계산기',weather:'날씨',shoes:'러닝화',races:'대회',rank:'티어'};
+    link.setAttribute('aria-label',label);
+    link.innerHTML='<span class="full-label">'+label+'</span><span class="compact-label">'+(short[id]||label)+'</span>';
     if(id === page[0]) link.setAttribute('aria-current','page');
     return link;
   });
   subnav.replaceChildren(...secondaryLinks);
   subnav.hidden = group.pages.length < 2;
+  const active=subnav.querySelector('[aria-current]');
+  if(active&&!subnav.hidden)subnav.scrollLeft=Math.max(0,active.offsetLeft-subnav.offsetLeft-(subnav.clientWidth-active.offsetWidth)/2);
   $('#screen').innerHTML = '<h1>'+page[1]+'</h1>';
-  if(page[0]==='plan') $('#screen h1').className='sr-heading';
+  if(['plan','goal'].includes(page[0])) $('#screen h1').className='sr-heading';
   page[2]();
 }
 window.addEventListener('hashchange', () => {
