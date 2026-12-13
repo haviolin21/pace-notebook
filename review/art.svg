@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 480" fill="none">
+<defs>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+ <stop stop-color="#454955"/><stop offset=".23" stop-color="#c8ced6"/><stop offset=".5" stop-color="#363740"/><stop offset=".8" stop-color="#646572"/><stop offset="1" stop-color="#b6bfcd"/></linearGradient>
+ <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#4d8dfa" stop-opacity="0"/><stop offset="1" stop-color="#467eff" stop-opacity=".42"/></linearGradient>
+ <linearGradient id="line"><stop stop-color="#2770ff" stop-opacity="0"/><stop offset=".22" stop-color="#426cff"/><stop offset=".5" stop-color="#c3faff"/><stop offset=".8" stop-color="#426cff"/><stop offset="1" stop-color="#2770ff" stop-opacity="0"/></linearGradient>
+ <filter id="phone" x="-60%" y="-50%" width="230%" height="230%"><feDropShadow dx="4" dy="24" stdDeviation="18" flood-color="#142c72" flood-opacity=".23"/><feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#0a1f5d" flood-opacity=".22"/></filter>
+ <filter id="badge" x="-60%" y="-50%" width="230%" height="230%"><feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#112c6b" flood-opacity=".17"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<g font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif" letter-spacing="-.45">
+<g transform="rotate(9 258 238)">
+<g filter="url(#phone)">
+ <rect x="117" y="33" width="272" height="414" rx="45" fill="url(#steel)"/>
+ <path d="M117 134v29m0 10v29m272-54v53" stroke="#72798b" stroke-width="4" stroke-linecap="round"/>
+ <rect x="120" y="36" width="266" height="408" rx="42" fill="#07080b" stroke="#292931" stroke-width="2"/>
+ <rect x="128" y="44" width="250" height="392" rx="34" fill="#101114"/>
+ <rect x="222" y="50" width="62" height="15" rx="8" fill="#000"/>
+ <circle cx="272" cy="57.5" r="3.5" fill="#151820"/>
+ <circle cx="165" cy="106" r="20" fill="#2a361b"/>
+ <g stroke="#b1fd37" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.9"><path d="m157 102 5-4 7 3 3 5 5-1m-9-4-5 7 6 4-1 6m-6-11-3 5-6-1"/><circle cx="171" cy="94.5" r="2" fill="#b1fd37"/></g>
+ <text x="195" y="112" fill="#fff" font-weight="700" font-size="17">실외 달리기</text>
+ <text x="145" y="158" fill="#fcfcff" font-weight="700" font-size="15">운동 세부사항</text>
+ <rect x="141" y="171" width="224" height="202" rx="16" fill="#232429"/>
+ <path d="M154 237H352M154 304H352" stroke="#393a3e" stroke-width="1"/>
+ <g fill="#fafafa" font-size="11.7">
+ <text x="155" y="196">운동 시간</text><text x="265" y="196">거리</text>
+ <text x="155" y="261">평균 페이스</text><text x="265" y="261">평균 케이던스</text>
+ <text x="155" y="328">평균 심박수</text>
+ </g>
+ <g font-weight="500" font-size="23" letter-spacing="-.8">
+ <text x="154" y="222" fill="#ffdf03">0:49:13</text>
+ <text x="264" y="222" fill="#38dfff">10.00<tspan font-size="12"> KM</tspan></text>
+ <text x="154" y="287" fill="#41ebe6">4′55″<tspan font-size="12">/KM</tspan></text>
+ <text x="264" y="287" fill="#41ebe6">176<tspan font-size="12"> SPM</tspan></text>
+ <text x="154" y="354" fill="#ff6353">158<tspan font-size="12"> BPM</tspan></text>
+ </g>
+ <path d="M154 400h68" stroke="#777c89" stroke-linecap="round" stroke-width="7" opacity=".5"/>
+ <rect x="213" y="424" width="80" height="3" rx="1.5" fill="#adadb1"/>
+</g>
+<path stroke="#3767ff" stroke-width="4" stroke-linecap="round" d="M102 190v-20q0-10 10-10h19m274 30v-20q0-10-10-10h-19M102 266v20q0 10 10 10h19m274-30v20q0 10-10 10h-19"/>
+<path d="M104 165h299v72H104z" fill="url(#beam)"/>
+<path d="M69 237H438" stroke="#4079ff" stroke-width="11" filter="url(#glow)"/>
+<path d="M61 237H446" stroke="url(#line)" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g filter="url(#badge)">
+<rect x="247" y="325" width="200" height="87" rx="21" fill="white"/>
+<path fill="#fa4b60" d="M272 354c-7-5-9-7-9-10a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3-2 5-9 10"/>
+<text x="287" y="352" fill="#51627c" font-size="13" font-weight="600">평균 심박수</text>
+<text x="264" y="391" fill="#172335" font-size="31" font-weight="700" letter-spacing="-1.2">158<tspan fill="#687589" font-weight="500" letter-spacing="-.2" font-size="14"> bpm</tspan></text>
+<path stroke="#ff4e60" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M361 377h10l5-9 7 19 7-37 8 46 7-28 6 12 5-6 4 3h11"/>
+</g></g></svg>

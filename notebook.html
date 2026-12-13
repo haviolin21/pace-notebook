@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>페이스 노트 | 오늘의 러닝 플래너</title>
+  <meta name="description" content="오늘 달릴 훈련을 고르고, 내 페이스로 완주 시간과 활동 칼로리를 계산하세요. 러닝화 선택부터 대회 기록 비교까지 함께하는 러닝 도구입니다.">
+  <link rel="canonical" href="https://haviolin21.github.io/pace-notebook/notebook.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="페이스 노트">
+  <meta property="og:title" content="페이스 노트 | 오늘의 러닝 플래너">
+  <meta property="og:description" content="오늘 달릴 훈련을 고르고, 내 페이스로 완주 시간과 활동 칼로리를 계산하세요. 러닝화 선택부터 대회 기록 비교까지 함께하는 러닝 도구입니다.">
+  <meta property="og:url" content="https://haviolin21.github.io/pace-notebook/notebook.html">
+  <meta property="og:image" content="https://haviolin21.github.io/pace-notebook/share-card.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="러닝 트랙과 페이스 노트 로고">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="페이스 노트 | 오늘의 러닝 플래너">
+  <meta name="twitter:description" content="오늘 달릴 훈련을 고르고, 내 페이스로 완주 시간과 활동 칼로리를 계산하세요. 러닝화 선택부터 대회 기록 비교까지 함께하는 러닝 도구입니다.">
+  <meta name="twitter:image" content="https://haviolin21.github.io/pace-notebook/share-card.jpg">
+  <link rel="stylesheet" href="style.css?v=24154d54c3">
+  <link rel="stylesheet" href="track.css?v=481a4853f5">
+  <style>
+    .switcher{display:flex;gap:12px;align-items:center;white-space:nowrap}
+    .report-link{display:flex;min-height:42px;align-items:center;color:var(--blue);font-size:.94rem;font-weight:720}
+    @media(min-width:671px) and (max-width:910px){.tabs a{padding-inline:8px}.tabs a svg{display:none}.header-inner{gap:6px}}
+    @media(max-width:440px){.switcher{gap:10px}.report-link{font-size:.88rem}.profile-link{padding-inline:9px}}
+    @media(max-width:365px){.brand{font-size:1.05rem}.profile-link svg{display:none}.switcher{gap:8px}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#today" aria-label="페이스 노트 홈">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <b>PACE NOTE</b>
+      </a>
+      <nav class="tabs" aria-label="러닝 도구"></nav>
+      <div class="switcher"><a class="report-link" href="./">러닝 분석</a><a class="profile-link" href="#profile"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>내 정보</a></div>
+    </div>
+  </header>
+  <main>
+    <nav class="subnav" aria-label="세부 메뉴" hidden></nav>
+    <div id="screen"></div>
+  </main>
+  <div id="notice" role="status" hidden></div>
+  <script src="mileage.js?v=358b5bfc26"></script>
+  <script src="weekly-plan.js?v=4355b533cb"></script>
+  <script src="running-tools.js?v=3cc0448c4b"></script>
+  <script src="weather-locations.js?v=6b6c3377b3"></script>
+  <script src="race-weather.js?v=64b031287c"></script>
+  <script src="running-guides.js?v=674601c96a"></script>
+  <script src="training-coach.js?v=95221b704e"></script>
+  <script src="today-running.js?v=1daa52e114"></script>
+  <script src="journal.js?v=623302e4a1"></script>
+  <script src="track.js?v=6ff5052c40"></script>
+  <script src="events.js?v=da558a6caa"></script>
+  <script src="app.js?v=c334e5759a"></script>
+</body>
+</html>
