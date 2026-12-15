@@ -1,5 +1,5 @@
 // Construct a fictitious workout screen locally. The guide runs it through the real reader.
-export const example={km:10,time:2953,hr:158,cad:176}
+export const example={km:10,time:2953,hr:158,cad:176,effort:6,detected:6}
 export const prior={km:10,time:2939,hr:165,cad:174}
 export function exampleScreen(before=false){
  const c=document.createElement('canvas')
@@ -34,6 +34,17 @@ export function exampleScreen(before=false){
    text(unit,end+6,y+93,48,color,600)
    if(i%2===1)card(98,y+134,970,2,0,'#37373a')
  })
+ if(!before){
+   card(48,1485,1074,239,58,'#1c1c1f')
+   text('운동 강도',98,1560,41)
+   card(102,1588,80,80,40,'#482f54')
+   g.textAlign='center'
+   text(String(r.effort),142,1648,58,'#d06cf6',700)
+   g.textAlign='left'
+   text('보통',214,1654,72,'#d06cf6')
+   for(let i=0;i<4;i++)card(908+i*38,1657-(i+1)*20,31,(i+1)*20,6,i<2?'#d06cf6':'#48414b')
+   return c
+ }
  text('심박수',68,1554,57,'#fff',700)
  card(48,1602,1074,255,58,'#1c1c1f')
  for(let i=0;i<80;i++)card(102+i*12,1768-74*(1-Math.exp(-i/18))+Math.sin(i/4)*14+Math.sin(i*4)*9,6,24,3,'#ff4833')

@@ -1,24 +1,25 @@
-import {relevant} from './interpret.js?v=414ac21bd9'
+import {chooseRating,effortName,validEffort} from './effort.js?v=32ef7f06ae'
+import {relevant} from './interpret.js?v=a083300634'
 
-import {clock,seconds,per,pace,validate,reference,fmt} from './numbers.js?v=4a6801b573'
-import {report,photo,close,glyph} from './report.js?v=b70b50ee99'
-import {exampleScreen,example,prior} from './samples.js?v=08465ec5af'
-import {decode,scan} from './reader.js?v=764ccb60dc'
+import {clock,seconds,per,pace,validate,reference,fmt} from './numbers.js?v=d66a77e461'
+import {report,photo,close,glyph} from './report.js?v=b9a42b1082'
+import {exampleScreen,example,prior} from './samples.js?v=c51ff26ebf'
+import {decode,scan} from './reader.js?v=3ee9f9e9ab'
 const $=s=>document.querySelector(s)
 const app=$('#app'),sheet=$('#sheet'),picker=$('#file')
 const book=window.PaceBook
-let a,b,goal,demo,pair,slot,task,feel,auto,undoSave
+let a,b,goal,demo,pair,slot,task,auto,undoSave
 const scanIcon=glyph('<path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/>',18)
 function reset(){
-  undoSave=null;auto=false;a=b=goal=null;feel="";demo=pair=false;slot='now'
+  undoSave=null;auto=false;a=b=goal=null;demo=pair=false;slot='now'
 }
 function render(jump=true){
  const stored=!!(a&&book&&!demo&&book.has(a.date||book.today(),a))
- app.innerHTML=a?report(a,pair?b:null,pair?null:goal,demo,feel,{book,stored,saved:!!undoSave,rows:matches(),auto,pastAvailable:!!b||demo}):
+ app.innerHTML=a?report(a,pair?b:null,pair?null:goal,demo,{book,stored,saved:!!undoSave,rows:matches(),auto,pastAvailable:!!b||demo}):
  `<section class="hero">
     <div class="intro"><div class="eyebrow">${scanIcon} 러닝 분석</div>
     <h1>오늘 러닝,<br>얼마나 <em>잘 달렸을까요?</em></h1>
-    <p>Apple 피트니스 운동 화면을 올려주세요.<br>목표나 지난 기록과 비교해 드려요.</p>
+    <p>Apple 피트니스 운동 화면을 올려주세요.<br>목표에 맞는 다음 훈련을 알려드려요.</p>
     </div>
     <button class="art" data-action="select" tabindex="-1" aria-label="운동 상세 스크린샷 고르기">
     <svg viewBox="0 0 500 600" fill="none" class="lanes" aria-hidden="true"><g stroke="white" stroke-width="2">
@@ -26,7 +27,7 @@ function render(jump=true){
     <img src="review/art.svg" alt="" width="500" height="480" draggable="false"></button>
     <div class="actions"><button class="primary" data-action="select">${photo}스크린샷으로 분석하기</button>
      <button class="secondary" data-action="demo">${glyph('<path d="M5 19V9m7 10V4m7 15v-7" stroke-width="2.8"/>')}예시 리포트 보기</button>
-     <div class="formats">PNG · JPEG <span>파일을 여기에 끌어다 놓아도 돼요</span></div>
+     <div class="formats">PNG · JPEG · WebP <span>파일을 여기에 끌어다 놓아도 돼요</span></div>
     </div></section>`
  if(jump){app.focus({preventScroll:true});window.scrollTo(0,0)}
 }
@@ -46,7 +47,7 @@ function modal(title,body,wide=false){
 }
 function guide(){
  modal('어떤 화면을 올리나요?',`<p>아이폰의 <b>피트니스</b> 앱에서 달리기 운동을 선택하세요. <b>운동 시간과 거리(km)</b>가 보이도록 한 장만 캡처해 주세요.</p>
- <div class="guide-pic"></div><p class="note">모양을 보여주기 위한 예시예요. 평균 심박수와 케이던스도 나오면 함께 읽어요. 지도나 이름은 잘라도 돼요.</p>
+ <div class="guide-pic"></div><p class="note">모양을 보여주기 위한 예시예요. 심박수와 케이던스, 보라색 운동 강도 숫자까지 보이면 함께 읽어요. 지도나 이름은 잘라도 돼요.</p>
  <div class="stack">${a&&!demo?'<button class="primary" data-action="close">분석으로 돌아가기</button>':`<button class="primary" data-action="select">${photo}내 스크린샷 선택하기</button>
  <button class="secondary" data-action="test">이 예시 화면으로 인식해 보기</button>`}</div>`)
  $('.guide-pic').append(exampleScreen())
@@ -100,7 +101,7 @@ function edit(run,which,message='',isDemo=demo){
  }
  const form=$('#metrics'),f=form.elements
  f.time.onfocus=()=>f.time.select()
- const read=()=>({km:Number(f.km.value.trim().replace(',','.')),time:seconds(f.time.value,true),
+ const read=()=>({...run,km:Number(f.km.value.trim().replace(',','.')),time:seconds(f.time.value,true),
    hr:f.hr.value.trim()?Number(f.hr.value):null,cad:f.cad.value.trim()?Number(f.cad.value):null,image:original})
  form.oninput=()=>{
    const r=read()
@@ -112,6 +113,7 @@ function edit(run,which,message='',isDemo=demo){
    e.preventDefault()
    const r=read(),err=validate(r)
    if(err){$('[role=alert]').textContent=err;return}
+   if(r.time!==run.time||r.km!==run.km)delete r.applePace
    finish(r,which,isDemo)
  }
 }
@@ -133,7 +135,9 @@ async function processFile(source,which,isDemo=false){
     !r.km||!r.time?'거리나 운동 시간을 읽지 못했어요. 운동 세부사항 화면을 다시 고르거나 빈칸을 채워 주세요.':
     r.conflict?'거리와 시간으로 계산한 페이스가 사진과 달라요. 특히 거리의 소수점과 운동 시간을 확인해 주세요.':
     r.ambiguous?'두 번 읽은 숫자가 서로 달라요. 원본과 비교해 확인해 주세요.':validate(r)
-   const data={km:r.km,time:r.time,hr:r.hr,cad:r.cad,image}
+   const level=validEffort(r.effort)?r.effort:null
+   const data={km:r.km,time:r.time,hr:r.hr,cad:r.cad,image,detected:level,effort:level}
+   if(r.pace&&r.km&&r.time&&Math.abs(per(r)-r.pace)<=1)data.applePace=r.pace
    if(message)edit(data,which,message,isDemo)
    else finish(data,which,isDemo)
  }catch(error){
@@ -145,10 +149,10 @@ async function processFile(source,which,isDemo=false){
  }
 }
 function chooseGoal(){
- modal('목표 시간 비교',`<p>오늘과 같은 <b>${fmt(a.km)}km</b>를 얼마 만에 달리고 싶으세요?</p>
+ modal('목표 시간과 훈련 방법',`<p>오늘과 같은 <b>${fmt(a.km)}km</b>를 얼마 만에 달리고 싶으세요?</p>
  <form id="goal"><label>목표 시간<input name="target" value="${clock(goal||reference(a))}" inputmode="numeric" maxlength="8"></label>
  <div class="hint">예를 들어 45분은 45, 1시간 5분은 10500으로 입력해요.</div><div class="calc" role="status"></div><p role="alert"></p>
- <button class="primary">비교하기</button>${goal?'<button type="button" class="textbtn" data-action="default">기본 기준으로 돌아가기</button>':''}</form>`)
+ <button class="primary">비교하고 훈련 보기</button>${goal?'<button type="button" class="textbtn" data-action="default">기본 기준으로 돌아가기</button>':''}</form>`)
  const form=$('#goal'),field=form.elements.target
  field.onfocus=()=>field.select()
  form.oninput=()=>{
@@ -175,7 +179,22 @@ function home(){
   modal('이번 분석을 마칠까요?',`<p>현재 사진과 분석 결과는 화면을 닫으면 사라져요. 이미 저장한 기록은 유지돼요.</p><button class="primary" data-action="clear">분석 마치기</button><button class="textbtn" data-action="close">계속 보기</button>`)
  }else {dismiss();reset();render()}
 }
+function pickEffort(){
+ if(undoSave){
+  modal('저장한 강도 수정','<p>저장한 기록을 되돌린 뒤 운동 강도를 바꿀 수 있어요. 수정 후 다시 저장해 주세요.</p><button class="primary" data-action="reviseEffort">저장 되돌리고 수정</button><button class="textbtn" data-action="close">닫기</button>')
+  return
+ }
+ modal('운동 강도',chooseRating(a))
+ sheet.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>{
+   const n=Number(el.dataset.level)
+   a.effort=validEffort(n)?n:null
+   dismiss();render(false)
+   $('.effort-pick').focus({preventScroll:true})
+ })
+}
 const actions={
+ effort:pickEffort,reviseEffort(){dismiss();undoRun();if(!sheet.open)pickEffort()},
+ practice(){const section=$('#practice');section.focus({preventScroll:true});section.scrollIntoView({block:'start'})},
  home,guide,save:saveRun,undo:undoRun,undoEdit(){dismiss();undoRun();if(!sheet.open)edit(a,"edit")},switchPast:choosePast,close:dismiss,clear(){dismiss();reset();render()},
  select:()=>choose(),own:()=>choose(),other:()=>choose('past'),
  test:()=>processFile(exampleScreen(),'now',true),
@@ -186,12 +205,7 @@ const actions={
 }
 document.addEventListener('click',e=>{
  const action=e.target.closest('button[data-action]')?.dataset.action
- if(action==='feel'){
-  const choice=e.target.closest('button').dataset.feel
-  feel=choice===feel?'':choice
-  render()
-  $('#effort').querySelector('[data-feel="'+choice+'"]').focus({preventScroll:true})
- }else if(action)actions[action]()
+ if(action)actions[action]()
 })
 picker.addEventListener('change',()=>{const f=picker.files[0];picker.value='';if(f)processFile(f,slot)})
 sheet.oncancel=e=>{e.preventDefault();dismiss()}
@@ -233,12 +247,12 @@ function choosePast(){
 function saveRun(){
  if(!book||demo||!a)return
  const today=book.today()
- modal('러닝 노트에 저장',`<p><b>${fmt(a.km)}km · ${clock(a.time)} · ${pace(per(a))}/km</b></p>
+ modal('러닝 노트에 저장',`<p><b>${fmt(a.km)}km · ${clock(a.time)} · ${pace(per(a))}/km</b>${a.effort?`<br>운동 강도 ${a.effort} · ${effortName(a.effort)}`:""}</p>
  <form id="save-run">
  <label>달린 날짜<input type="date" name="day" value="${a.date||today}" required max="${today}"></label>
  <label>러닝 종류<select name="kind">${book.types.map(type=>`<option>${type}</option>`).join('')}</select></label>
  <p class="calc" role="status"></p>
- <p class="note">거리와 시간, 인식한 심박수·케이던스, 선택한 느낌을 이 브라우저에 저장해요. 사진은 남기지 않아요.</p>
+ <p class="note">거리와 시간, 인식한 심박수·케이던스, 운동 강도를 이 브라우저에 저장해요. 사진은 남기지 않아요.</p>
  <p role="alert"></p>
  <button class="primary" type="submit">저장하기</button></form>`)
  const form=$('#save-run'),f=form.elements
@@ -257,7 +271,7 @@ function saveRun(){
   e.preventDefault()
   const date=f.day.value
   try{
-    const result=book.save(date,f.kind.value,a,feel)
+    const result=book.save(date,f.kind.value,a,a.effort)
     if(result.duplicate){update();return}
     undoSave=result.undo
     a.date=date

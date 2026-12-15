@@ -86,7 +86,7 @@ function mountMileage(today){
     const list=$('#month-runs');list.replaceChildren();
     for(const run of monthRuns.filter(r=>(!kind.value||r.type===kind.value)&&(!effort.value||r.feel===effort.value))){
       const item=document.createElement('li'), button=document.createElement('button');
-      button.innerHTML='<span><small>'+dayText(run.date)+'</small>'+esc(run.type)+'</span><span>'+kmText(run.km)+' km<small>'+[run.elapsed?time(run.elapsed):'',run.pace?formatDuration(run.pace,false)+'/km':'',esc(run.feel)].filter(Boolean).join(' · ')+'</small></span>';
+      button.innerHTML='<span><small>'+dayText(run.date)+'</small>'+esc(run.type)+'</span><span>'+kmText(run.km)+' km<small>'+[run.elapsed?time(run.elapsed):'',run.pace?formatDuration(run.pace,false)+'/km':'',esc(effortText(run))].filter(Boolean).join(' · ')+'</small></span>';
       button.onclick=()=>editRun(run.date,readDay(run.date).find(item=>item.id===run.id),refresh);
       item.append(button);list.append(item);
     }

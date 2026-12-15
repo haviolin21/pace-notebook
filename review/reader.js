@@ -1,4 +1,5 @@
-import {resolveRun} from './numbers.js?v=4a6801b573'
+import {violet,locate,readBadge} from './badge.js?v=7edfae9f91'
+import {resolveRun} from './numbers.js?v=d66a77e461'
 const canvas=(w,h)=>{
   const c=document.createElement('canvas')
   c.width=Math.round(w);c.height=Math.round(h)
@@ -29,6 +30,7 @@ function ranges(hist,threshold,gap){
 }
 function tone(r,g,b){
   if(Math.max(r,g,b)<105||Math.max(r,g,b)-Math.min(r,g,b)<62)return 0
+  if(violet(r,g,b))return 5
   if(g>r*.69&&r>g*.72&&b<g*.65)return 1
   if(b>=g*1.04&&b>r*1.22&&g>r*1.18)return 2
   if(g>=b*.92&&g>r*1.32&&b>=g*.62)return 3
@@ -42,14 +44,14 @@ function preprocess(src){
   const mono=canvas(w,h),ctx=mono.getContext('2d',{willReadFrequently:true})
   ctx.drawImage(src,0,0)
   const im=ctx.getImageData(0,0,w,h),d=im.data,ink=new Uint8Array(w*h)
-  const hist=Array.from({length:5},()=>new Uint32Array(h))
+  const hist=Array.from({length:6},()=>new Uint32Array(h))
   let dark=0
   for(let k=0;k<d.length;k+=80)if(d[k]+d[k+1]+d[k+2]<370)dark++
   const negative=dark>d.length/160
   for(let y=0,n=0;y<h;y++)for(let x=0;x<w;x++,n++){
     const i=n*4,r=d[i],g=d[i+1],b=d[i+2],color=tone(r,g,b)
     ink[n]=color
-    if(color)hist[color][y]++
+    if(color&&(color!==5||x<w*.62))hist[color][y]++
     const v=negative?255-Math.max(r,g,b):Math.min(r,g,b)
     d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,(v-115)*1.6+115))
     d[i+3]=255
@@ -95,7 +97,7 @@ function preprocess(src){
       boxes.push({top,left,sample,digitsOnly,color:['','yellow','blue','cyan','red'][c]})
     }
   }
-  return {mono,boxes:boxes.sort((a,b)=>Math.abs(a.top-b.top)<w*.018?a.left-b.left:a.top-b.top).slice(0,12)}
+  return {mono,badge:locate(ink,w,h,hist[5]),boxes:boxes.sort((a,b)=>Math.abs(a.top-b.top)<w*.018?a.left-b.left:a.top-b.top).slice(0,12)}
 }
 const url=path=>new URL('../ocr/'+path,import.meta.url).href
 export async function scan(src,update,signal){
@@ -107,7 +109,7 @@ export async function scan(src,update,signal){
   })
   async function read(){
     update('인식 도구를 준비하고 있어요',.08)
-    const {mono,boxes}=preprocess(src)
+    const {mono,boxes,badge}=preprocess(src)
     if(!window.Tesseract)throw Error('인식 도구를 불러오지 못했어요. 새로고침하거나 직접 입력해 주세요.')
     worker=await Tesseract.createWorker('eng',1,{workerPath:url('worker.min.js'),corePath:url('tesseract-core-lstm.wasm.js'),langPath:url(''),workerBlobURL:false,cacheMethod:'none',errorHandler:()=>{}})
     if(expired){worker.terminate();return}
@@ -115,11 +117,11 @@ export async function scan(src,update,signal){
     await worker.setParameters({tessedit_pageseg_mode:'11',user_defined_dpi:'220'})
     const text=(await worker.recognize(mono)).data.text
     if(expired)return
-    const lines=[]
+    const lines=[];let completed=0
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,:\'"'})
     for(const {sample,color,digitsOnly} of boxes){
       if(expired)return
-      update('페이스와 다른 수치를 대조하고 있어요',.65+lines.length/boxes.length*.32)
+      update('페이스와 다른 수치를 대조하고 있어요',.65+completed++/boxes.length*.28)
       const {data}=await worker.recognize(sample)
       const value=data.text.trim()
       if(digitsOnly&&/['":]/.test(value)){
@@ -131,7 +133,12 @@ export async function scan(src,update,signal){
       }
       lines.push({color,value})
     }
-    return resolveRun(text,lines)
+    const run=resolveRun(text,lines)
+    if(!expired&&badge&&!run.miles){
+      update('운동 강도를 확인하고 있어요',.96)
+      try{run.effort=await readBadge(badge,worker)}catch{run.effort=null}
+    }
+    return run
   }
   try{return await Promise.race([read(),fail])}
   finally{expired=true;clearTimeout(timeout);signal.removeEventListener('abort',abort);worker?.terminate()}

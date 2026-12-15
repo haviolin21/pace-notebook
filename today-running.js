@@ -15,9 +15,10 @@ function loadScreenshotEngine(){
 function mountScreenshotImport(form){
   const picker = form.elements.photo;
   const status = form.querySelector('.photo-status');
-  let generation = 0;
+  let generation = 0,controller,lastRating;
   function reset(){
     generation++;
+    controller?.abort();
     picker.value = '';
     status.textContent = '';
     form.querySelector('button[type=submit]').disabled = false;
@@ -30,56 +31,34 @@ function mountScreenshotImport(form){
     const save = form.querySelector('button[type=submit]');
     save.disabled = true;
     status.textContent = '이 기기에서 사진을 읽고 있습니다…';
-    let worker;
-    const url = URL.createObjectURL(file);
+    controller?.abort();
+    controller = new AbortController();
+    const signal=controller.signal;
+    const feel=form.elements.feel;
+    const initial=feel?.value;
     try{
-      const image = new Image();
-      image.src = url;
-      await image.decode();
+      // Use the same local Apple Fitness reader for both entry points.
+      const [{decode,scan}]=await Promise.all([import('./review/reader.js?v=3ee9f9e9ab'),loadScreenshotEngine()]);
       if(!active())return;
-      const scale = Math.min(1,2600/Math.max(image.width,image.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1,Math.round(image.width*scale));
-      canvas.height = Math.max(1,Math.round(image.height*scale));
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      // Fitness uses saturated numbers on black. Preserve the brightest channel.
-      const pixels = ctx.getImageData(0,0,canvas.width,canvas.height);
-      const data = pixels.data;
-      let dark = 0, samples = 0;
-      for(let i=0;i<data.length;i+=256){
-        dark += Math.max(data[i],data[i+1],data[i+2])<100;
-        samples++;
-      }
-      for(let i=0;i<data.length;i+=4){
-        const value = Math.max(data[i],data[i+1],data[i+2]);
-        data[i]=data[i+1]=data[i+2]=dark>samples/2 ? 255-value : value;
-      }
-      ctx.putImageData(pixels,0,0);
-      await loadScreenshotEngine();
+      const canvas=await decode(file);
       if(!active())return;
-      worker = await window.Tesseract.createWorker('eng',1,{
-        workerPath:new URL('ocr/worker.min.js',document.baseURI).href,
-        corePath:new URL('ocr/tesseract-core-lstm.wasm.js',document.baseURI).href,
-        langPath:new URL('ocr/',document.baseURI).href,
-        workerBlobURL:false
-      });
+      const run=await scan(canvas,label=>{if(active())status.textContent=label;},signal);
       if(!active())return;
-      await worker.setParameters({tessedit_pageseg_mode:'11'});
-      const result = await worker.recognize(canvas);
-      if(!active())return;
-      const {km,elapsed,pace} = readWorkoutMetrics(result.data.text);
-      form.elements.km.value = km ?? '';
-      form.elements.elapsed.value = elapsed ? time(elapsed) : '';
-      form.elements.pace.value = pace ? time(pace) : '';
+      const {km,time:elapsed,pace,effort,conflict,ambiguous}=run;
+      form.elements.km.value=km??'';
+      form.elements.elapsed.value=elapsed?time(elapsed):'';
+      form.elements.pace.value=pace?time(pace):'';
       form.elements.elapsed.dispatchEvent(new Event('input',{bubbles:true}));
-      status.textContent = km && elapsed && pace ? '인식한 값을 사진과 비교한 뒤 저장하세요.' : '확실하게 읽은 값만 채웠습니다. 빈칸은 사진을 보고 입력해 주세요.';
+      if(feel && feel.value===initial && (!initial||lastRating===initial)){
+        lastRating=isRating(effort)?String(effort):'';
+        feel.value=lastRating;
+      }
+      status.textContent=(km&&elapsed&&!conflict&&!ambiguous?'인식한 값을 사진과 비교한 뒤 저장하세요.':'거리와 운동 시간을 사진과 비교해 확인해 주세요.')+
+        (feel&&!feel.value?' 운동 강도는 직접 선택할 수 있어요.':'');
     }catch{
-      if(active())status.textContent='사진을 읽지 못했습니다. PNG 또는 JPEG로 다시 선택하거나 직접 입력해 주세요.';
+      if(active())status.textContent='사진을 읽지 못했습니다. 다시 선택하거나 직접 입력해 주세요.';
     }finally{
-      URL.revokeObjectURL(url);
-      if(active())save.disabled = false;
-      if(worker)await worker.terminate();
+      if(active())save.disabled=false;
     }
   };
   return reset;

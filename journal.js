@@ -3,7 +3,11 @@ const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 const validDay = d=>typeof d==='string' && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && shiftPlanDate(d,0)===d;
 const dayOf = d=>(new Date(d+'T00:00:00Z').getUTCDay()+6)%7;
 const dayText = d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 '+planDays[dayOf(d)]+'요일';
-const metricText = r=>kmText(r.km)+' km'+(r.elapsed?' · '+time(r.elapsed):'')+(r.feel?' · '+r.feel:'');
+const isRating=n=>Number.isInteger(n)&&n>=1&&n<=10;
+const feelForRating=n=>n<=3?'여유':n<=6?'보통':'힘듦';
+const ratingText=n=>n+' · '+(n<=3?'쉬움':n<=6?'보통':n<=8?'어려움':'전력');
+const effortText=r=>isRating(r.effort)?'강도 '+r.effort:r.feel||'';
+const metricText = r=>kmText(r.km)+' km'+(r.elapsed?' · '+time(r.elapsed):'')+(effortText(r)?' · '+effortText(r):'');
 const feelList=['여유','보통','힘듦'];
 const newId=()=>globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random().toString(36).slice(2);
 const sessionName=s=>s.type+(s.km||s.minutes?' '+sessionDose(s):'');
@@ -101,7 +105,7 @@ function editRun(date,original=null,refresh=display,proposed=null){
     <div class="layout"><label>운동 시간 (선택)<input name="elapsed" aria-describedby="time-guide" inputmode="numeric" placeholder="예) 21:00" maxlength="10"></label>
     <label>페이스 (분/km)<input name="pace" placeholder="직접 입력 가능" inputmode="numeric" maxlength="8"></label></div>
     <small id="time-guide" role="status"></small>
-    <label>달리고 난 느낌<select name="feel"><option value="">나중에 선택</option><option>여유</option><option>보통</option><option>힘듦</option></select></label>
+    <label>운동 강도 또는 느낌<select name="feel"><option value="">나중에 선택</option><option>여유</option><option>보통</option><option>힘듦</option><optgroup label="운동 강도">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+ratingText(i+1)+'</option>').join('')}</optgroup></select></label>
     <details><summary>운동 요약 사진으로 입력</summary><label>이 기기에서 읽을 사진<input name="photo" type="file" accept="image/*"></label></details><small class="photo-status" role="status"></small>
     <p role="alert"></p><button class="primary wide" type="submit">${original?'수정 저장':'기록 저장'}</button>
     ${original?'<div class="pair"><button type="button" class="link" id="log-another">이날 기록 추가</button><button type="button" class="link danger" id="delete-run">기록 삭제</button></div>':''}
@@ -126,7 +130,7 @@ function editRun(date,original=null,refresh=display,proposed=null){
   f.km.value=original?.km??'';
   f.elapsed.value=original?.elapsed?time(original.elapsed):'';
   f.pace.value=original?.pace?formatDuration(original.pace,false):'';
-  f.feel.value=original?.feel||'';
+  f.feel.value=isRating(original?.effort)?String(original.effort):original?.feel||'';
   const snapshot=()=>[f.runDate.value,f.km.value,f.type.value,f.elapsed.value,f.pace.value,f.feel.value].join('|');
   const hint=$('#time-guide');
   let manual=f.pace.value;
@@ -183,7 +187,10 @@ function editRun(date,original=null,refresh=display,proposed=null){
     if(f.pace.value.trim()&&!pace){err.textContent='페이스를 확인해 주세요. 예) 1km당 5분 30초는 530';f.pace.focus();return;}
     const type=f.type.value;
     const run={...original,id:original?.id||newId(),type,km,elapsed,pace,feel:f.feel.value,planned:plan||null,different:differsFromPlan(type,plan)};
-    if(original?.feel!==run.feel)delete run.nextDecision;
+    const rating=Number(f.feel.value);
+    if(isRating(rating)){run.effort=rating;run.feel=feelForRating(rating)}
+    else delete run.effort;
+    if(original?.feel!==run.feel||original?.effort!==run.effort)delete run.nextDecision;
     commit(run);
   };
   if(!matchMedia('(max-width: 670px)').matches)f.km.focus();
@@ -197,7 +204,7 @@ function parseRecords(data){
   for(const r of records){
     if(!validDay(r.date)||r.date>planToday()||!Number.isFinite(r.km)||r.km<=0||
       typeof r.id!=='string'||!r.id||ids.has(r.id)||!types.includes(r.type)||
-      (r.feel&&!feelList.includes(r.feel))||
+      (r.feel&&!feelList.includes(r.feel))||(r.effort!=null&&!isRating(r.effort))||
       [r.pace,r.elapsed].some(n=>n!=null&&(!Number.isFinite(n)||n<0))||
       (r.planned&&(!types.includes(r.planned.type)||!Number.isFinite(Number(r.planned.km??r.planned.minutes))))||
       /[<>]/.test(JSON.stringify(r)))throw Error('기록 형식');
@@ -211,7 +218,7 @@ function restoreChanges(records){
   for(const {date,...r} of records){
     const current=byId.get(r.id);
     if(current){
-      if(current.date!==date||['km','type','pace','elapsed','feel'].some(k=>(current[k]||null)!==(r[k]||null)))conflicts++;
+      if(current.date!==date||['km','type','pace','elapsed','feel','effort'].some(k=>(current[k]||null)!==(r[k]||null)))conflicts++;
       continue;
     }
     if(!days.has(date))days.set(date,readDay(date));

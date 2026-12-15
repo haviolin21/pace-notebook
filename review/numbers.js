@@ -51,13 +51,16 @@ export function resolveRun(text,lines){
   const page=readText(text),r={...page}
   if(r.miles)return {...r,km:null,time:null}
   const valid=(s,l,h)=>/^\d{2,3}$/.test(s)&&+s>=l&&+s<=h
-  const times=[],kms=[],rates=[]
+  const times=[],dotted=[],kms=[],rates=[]
   let red,teal
   for(const {color,value} of lines){
     const s=value.replace(/\s/g,'').replaceAll(',','.').replace(/^[.,]+|[.,]+$/g,'')
     if(color==='yellow'){
       const t=seconds(s.replaceAll('.',':'))
-      if(t)times.push(t)
+      // The lime distance header can share the time colour. Only fall
+      // back to a dotted clock after checking real clocks and distance.
+      if(t&&s.includes(':'))times.push(t)
+      else if(t)dotted.push({n:Number(s),t})
     }
     if(color==='blue'||color==='cyan'){
       const d=s.match(/^(\d{1,3}\.\d{1,3})$/)
@@ -69,7 +72,8 @@ export function resolveRun(text,lines){
     if(color==='red'&&valid(s,40,230)&&!red)red=+s
   }
   r.km=kms[0]??r.km
-  r.time=times[0]??r.time
+  const fallback=dotted.find(x=>x.n!==r.km)
+  r.time=times[0]??r.time??fallback?.t??null
   const matched=[...rates,page.pace].find(n=>n&&r.km&&r.time&&Math.abs(n-per(r))<=2)
   r.pace=matched??rates[0]??r.pace
   if(r.km&&r.time){
